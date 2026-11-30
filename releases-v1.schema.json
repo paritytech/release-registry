@@ -22,7 +22,7 @@
 					"properties": {
 						"release": {
 							"type": "string",
-							"pattern": "^stable2[456][01][0-9]$",
+							"pattern": "^(stable|monthly)2[4-9](0[1-9]|1[0-2])$",
 							"description": "The recommended release to use"
 						},
 						"patch": {
@@ -61,8 +61,8 @@
 			"properties": {
 				"name": {
 					"type": "string",
-					"pattern": "^stable2[456][01][0-9]$",
-					"description": "The name of the release"
+					"pattern": "^(stable|monthly)2[4-9](0[1-9]|1[0-2])$",
+					"description": "The name of the release: monthlyYYMM for a monthly release from 2027 on, stableYYMM for every other one"
 				},
 				"semver": {
 					"type": "string",
@@ -75,6 +75,18 @@
 						"stable"
 					],
 					"description": "The kind of release"
+				},
+				"cadence": {
+					"type": "string",
+					"enum": [
+						"quarterly",
+						"monthly"
+					],
+					"description": "The release cadence. A release without this field is quarterly."
+				},
+				"lts": {
+					"type": "boolean",
+					"description": "Whether this is a long-term support (LTS) release: a release of the monthly train that is supported for a year."
 				},
 				"cutoff": {
 					"$ref": "#/definitions/dateAndTag"
@@ -109,7 +121,7 @@
 			"properties": {
 				"name": {
 					"type": "string",
-					"pattern": "^stable2[456][01][0-9]-([1-9][0-9]*)$"
+					"pattern": "^(stable|monthly)2[4-9](0[1-9]|1[0-2])-([1-9][0-9]*)$"
 				},
 				"semver": {
 					"type": "string",

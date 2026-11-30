@@ -2,6 +2,9 @@
 # runs `just deprecate <release> <date> <use_instead>` (already released patches
 # are deprecated, planned ones are skipped) and opens a PR with the regenerated
 # files.
+#
+# This is for the quarterly and the LTS releases. A monthly release is deprecated
+# by the "New release" workflow when the next release is published.
 
 name: Deprecate release
 
@@ -9,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Release name to deprecate (e.g. stable2509)'
+        description: 'Release name to deprecate (e.g. stable2512)'
         required: true
         type: string
       date:
@@ -17,7 +20,7 @@ on:
         required: true
         type: string
       use_instead:
-        description: 'Release to use instead (e.g. stable2606)'
+        description: 'Release to use instead (e.g. stable2609 or monthly2702)'
         required: true
         type: string
 

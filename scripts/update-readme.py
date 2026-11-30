@@ -4,6 +4,8 @@ from typing import Dict, Any, List
 
 import argparse
 
+import registry
+
 def format_date(date_info: Any) -> str:
     if isinstance(date_info, str):
         return date_info
@@ -53,10 +55,6 @@ def generate_row(item: Dict[str, Any], is_patch: bool = False, is_recommended: b
            f"{cutoff} | { publish } | " \
            f"{end_of_life if not is_patch else ''} | {state} |"
 
-def stable_name_to_version(name: str) -> tuple[int, int]:
-    yymm = name.replace('stable', '').split('-')[0]
-    return int(yymm[:2]), int(yymm[2:])
-
 def generate_markdown_table(data: Dict[str, Any], max_patches=3) -> str:
     project_info = data["Polkadot SDK"]
     recommended = project_info['recommended']
@@ -66,7 +64,7 @@ def generate_markdown_table(data: Dict[str, Any], max_patches=3) -> str:
             "|---------|--------|--------|---------|-------------|-------|\n"
     
     # Sort releases by version number
-    releases.sort(key=lambda x: stable_name_to_version(x['name']), reverse=True)
+    releases.sort(key=lambda x: registry.release_sort_key(x['name']), reverse=True)
 
     for release in releases:
         is_recommended = release['name'] == recommended['release']

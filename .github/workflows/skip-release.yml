@@ -1,5 +1,8 @@
 # Manually triggered workflow that skips a planned release or patch:
 # runs `just skip <release>` and opens a PR with the regenerated files.
+#
+# A skipped monthly release does not use up a version number: the planned
+# monthly releases after it move down by one minor version.
 
 name: Skip release
 
@@ -7,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Release or patch name to skip (e.g. stable2509 or stable2509-7)'
+        description: 'Release or patch name to skip (e.g. monthly2702 or stable2609-7)'
         required: true
         type: string
 
