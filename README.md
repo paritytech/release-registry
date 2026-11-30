@@ -6,7 +6,7 @@ Single source of truth regarding past and future releases of the Polkadot SDK.
 
 This repo contains a [releases-v1.json](./releases-v1.json) file that tracks all SDK releases and a [JSON schema](./releases-v1.schema.json) to ensure that it is in canonical format.
 
-This chart shows the released (pink) and planned (grey) releases. The row at the top shows the monthly releases: each one is supported from the day it is published until the next one replaces it. Below are the quarterly releases that are still supported. Their long bars are the releases and the small ones are the patches on top of them.
+This chart shows the released (pink) and planned (grey) releases. The row at the top shows the monthly releases: each one is the current release from the day it is published until the next one is published. Below are the releases with one year of support: the LTS release and the quarterly releases that are still supported. Their long bars are the releases and the small ones are the patches on top of them. An LTS release is in both parts, because it is also the release of its month.
 
 ![](.assets/timeline-gantt.png)
 
@@ -20,12 +20,13 @@ Planned and historic release dates:
 
 | Version | SemVer | Cutoff | Publish | End of Life | State |
 |---------|--------|--------|---------|-------------|-------|
-| **stable2704** | 1.31.0 | 2027-04-26 | 2027-04-29 | 2027-05-27 | Planned |
-| **stable2703** | 1.30.0 | 2027-03-22 | 2027-03-25 | 2027-04-29 | Planned |
-| **stable2702** | 1.29.0 | 2027-02-22 | 2027-02-25 | 2027-03-25 | Planned |
-| **stable2701** | 1.28.0 | 2027-01-25 | 2027-01-28 | 2027-02-25 | Planned |
+| **monthly2705** | 1.32.0 | 2027-05-24 | 2027-05-27 | 2027-06-24 | Planned |
+| **monthly2704** | 1.31.0 | 2027-04-26 | 2027-04-29 | 2027-05-27 | Planned |
+| **monthly2703** | 1.30.0 | 2027-03-22 | 2027-03-25 | 2027-04-29 | Planned |
+| **monthly2702** | 1.29.0 | 2027-02-22 | 2027-02-25 | 2027-03-25 | Planned |
+| **stable2701** | 1.28.0 | 2027-01-25 | 2027-01-28 | 2028-01-28 | Planned |
 | **stable2612** | 1.27.0 | 2026-12-14 | 2026-12-17 | 2027-01-28 | Planned |
-| **stable2611** | 1.26.0 | 2026-11-23 | 2026-11-26 | 2026-12-17 | Planned |
+| **stable2611** | 1.26.0 | 2026-11-23 | 2026-11-26 | 2026-12-17 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2611) |
 | **stable2609** | 1.25.0 | 2026-08-17 | 2026-10-12 | 2027-10-01 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609) |
 | &nbsp;&nbsp;stable2609-1 | 1.25.1 | 2026-11-02 | 2026-11-02 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-1) |
 | &nbsp;&nbsp;stable2609-2 | 1.25.2 | 2026-11-12 | 2026-11-12 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-2) |
@@ -113,14 +114,27 @@ The two main goals of this repo are to improve:
 
 All changes to the JSON go through [manage.py](./scripts/manage.py): either with the `just` commands below, or with the workflows in the Actions tab, which run the same commands and open a PR against `main`. After a local change, run `just`. It checks the JSON against the schema and updates the README, the calendar, the badges and the chart.
 
-A command that does not fit fails with an error and leaves the JSON as it is. This is the case for a release or patch that does not exist, for a release that is already out and would be planned, cut off or skipped again, and for a patch that would be published before its release.
+A command that does not fit fails with an error and leaves the JSON as it is. This is the case for:
+
+- a release or patch that does not exist,
+- a release that is already out and would be planned, cut off, skipped or published again,
+- a release that was never published and would be deprecated,
+- a patch that would be published before its release,
+- a monthly release that would not be published after the one before it.
 
 ### Maintaining monthly releases
 
-Releases from `stable2611` on are monthly and have `"cadence": "monthly"` in the JSON. Most of their data follows from rules, so it does not have to be typed in:
+Releases from `stable2611` on are monthly and have `"cadence": "monthly"` in the JSON. From 2027 on, the name tells what a release is:
+
+- `monthlyYYMM` is a monthly release, for example `monthly2702`. Its patches are `monthly2702-1`, `monthly2702-2` and so on.
+- `stableYYMM` is a long-term support (LTS) release, for example `stable2701`. See [LTS releases](#lts-releases).
+
+`stable2611` and `stable2612` are monthly releases that were named before this rule.
+
+Most of the data of a monthly release follows from rules, so it does not have to be typed in:
 
 - **Dates**: the cutoff is the last Monday of the month whose Friday is still in the same month. The release is published on the Thursday of that week.
-- **SemVer**: every release has the minor version of the release before it plus one, for example `1.26.0` for `stable2611` and `1.27.0` for `stable2612`.
+- **SemVer**: every release has the minor version of the release before it plus one, for example `1.28.0` for `stable2701` and `1.29.0` for `monthly2702`.
 - **End of life**: a release is supported until the next one is published.
 - **Planning**: the next six releases are always planned.
 
@@ -129,27 +143,29 @@ Releases from `stable2611` on are monthly and have `"cadence": "monthly"` in the
 In a normal month this is the only step. On the day the release is published on GitHub, run:
 
 ```bash
-just publish stable2611 2026-11-26
+just publish monthly2702 2027-02-25
 ```
 
 Or trigger the **New release** workflow (`.github/workflows/new-release.yml`) with the release name and the date. This marks the release as released, deprecates the monthly release before it and plans one more release, so that six stay planned.
 
-A release can only be published once the monthly releases before it are published or skipped.
+A release can only be published once the monthly releases before it are published or skipped. If it comes out on or after the day the next release is planned for, move or skip that one first.
 
 #### Moving a release to another week
 
 Pass the new cutoff date. It has to be a Monday, and the publish date becomes the Thursday of that week:
 
 ```bash
-just plan stable2612 2026-12-14
+just plan monthly2703 2027-03-15
 ```
+
+The new publish date has to lie between those of the releases before and after it. To move a release further, move or skip its neighbour first.
 
 The **Plan release** workflow (`.github/workflows/plan-release.yml`) does the same. It takes the release name, the cutoff date and optionally a node version. The node version is only needed for a first monthly release, which has no previous one to derive it from.
 
 #### Skipping a release
 
 ```bash
-just skip stable2701
+just skip monthly2703
 ```
 
 Or trigger the **Skip release** workflow (`.github/workflows/skip-release.yml`). A skipped release does not use up a version number: the planned releases after it move down by one minor version. To bring a skipped release back, plan it again with `just plan`. That is no longer possible once a later release is cut off or released.
@@ -159,16 +175,40 @@ Or trigger the **Skip release** workflow (`.github/workflows/skip-release.yml`).
 If a release gets another version than the planned one, for example a new major version, pass it when publishing. The planned releases after it follow from that version:
 
 ```bash
-just publish stable2701 2027-01-28 2.0.0
+just publish monthly2703 2027-03-25 2.0.0
 ```
+
+#### Correcting a publish date
+
+A release that is already released is not published a second time: `just publish monthly2702 ...` fails, so that a patch whose number was left off its name does not change the release. To correct the date of a release, say so with `--correct`:
+
+```bash
+python3 scripts/manage.py release publish monthly2702 2027-02-26 --correct
+```
+
+For a monthly release this also moves the deprecation of the release it replaced to the new date. A SemVer can be passed as well. Quarterly releases are corrected with the same command.
 
 #### Patches
 
 Monthly releases have no patch schedule. If one needs a patch, announce it with `plan` and record it with `publish` once it is out. `publish` alone is enough if the patch was not announced:
 
 ```bash
-just plan stable2611-1 2026-12-03
-just publish stable2611-1 2026-12-03
+just plan monthly2702-1 2027-03-04
+just publish monthly2702-1 2027-03-04
+```
+
+#### LTS releases
+
+An LTS release takes the place of the monthly release of its month: `stable2701` is the release of January 2027, and there is no `monthly2701`. It is cut and published like a monthly release, with the same commands, and it has the next minor version. Two things are different:
+
+- **End of life**: it is supported for one year from the day it is published. The next monthly release does not deprecate it. Deprecate it by hand at its end of life, see [Release Deprecation](#release-deprecation).
+- **Patches**: none are planned. Plan single patches as for a monthly release, or give it the patch schedule of a quarterly release with `just backfill stable2701 <date of the first patch cutoff>`.
+
+Planning a release with a `stable` name plans an LTS release. A month has only one release, so to turn a month that already has a monthly release into an LTS release, remove that one first:
+
+```bash
+python3 scripts/manage.py remove monthly2801
+just plan stable2801 2028-01-24
 ```
 
 #### Other commands
@@ -218,7 +258,7 @@ Publishing can also be done on GitHub: trigger the **New release** workflow (`.g
 
 #### Release Deprecation
 
-Once a release reaches its end of life, deprecate it and point users at its successor. Already released patches get marked as deprecated too, while the remaining planned ones are skipped:
+Once a quarterly or LTS release reaches its end of life, deprecate it and point users at its successor. Already released patches get marked as deprecated too, while the remaining planned ones are skipped. Only a release that was published can be deprecated:
 
 ```bash
 python3 scripts/manage.py deprecate stable2509 2026-09-21 stable2606

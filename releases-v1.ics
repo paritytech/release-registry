@@ -2045,15 +2045,15 @@ BEGIN:VEVENT
 SUMMARY:stable2611 Cutoff
 DTSTART;VALUE=DATE:20261123
 DTEND;VALUE=DATE:20261124
-DESCRIPTION:Cutoff for stable2611 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Cutoff for stable2611 (released)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
 SUMMARY:stable2611 Release
 DTSTART;VALUE=DATE:20261126
 DTEND;VALUE=DATE:20261127
-DESCRIPTION:Release of stable2611 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Release of stable2611 (released)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
 SUMMARY:stable2611 End of Life
@@ -2099,72 +2099,93 @@ DESCRIPTION:Release of stable2701 (planned)\n\nFull Calendar: https://gith
 END:VEVENT
 BEGIN:VEVENT
 SUMMARY:stable2701 End of Life
-DTSTART;VALUE=DATE:20270225
-DTEND;VALUE=DATE:20270226
+DTSTART;VALUE=DATE:20280128
+DTEND;VALUE=DATE:20280129
 DESCRIPTION:End of Life for stable2701\n\nFull Calendar: https://github.co
  m/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2702 Cutoff
+SUMMARY:monthly2702 Cutoff
 DTSTART;VALUE=DATE:20270222
 DTEND;VALUE=DATE:20270223
-DESCRIPTION:Cutoff for stable2702 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Cutoff for monthly2702 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2702 Release
+SUMMARY:monthly2702 Release
 DTSTART;VALUE=DATE:20270225
 DTEND;VALUE=DATE:20270226
-DESCRIPTION:Release of stable2702 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Release of monthly2702 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2702 End of Life
+SUMMARY:monthly2702 End of Life
 DTSTART;VALUE=DATE:20270325
 DTEND;VALUE=DATE:20270326
-DESCRIPTION:End of Life for stable2702\n\nFull Calendar: https://github.co
- m/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:End of Life for monthly2702\n\nFull Calendar: https://github.c
+ om/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2703 Cutoff
+SUMMARY:monthly2703 Cutoff
 DTSTART;VALUE=DATE:20270322
 DTEND;VALUE=DATE:20270323
-DESCRIPTION:Cutoff for stable2703 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Cutoff for monthly2703 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2703 Release
+SUMMARY:monthly2703 Release
 DTSTART;VALUE=DATE:20270325
 DTEND;VALUE=DATE:20270326
-DESCRIPTION:Release of stable2703 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Release of monthly2703 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2703 End of Life
+SUMMARY:monthly2703 End of Life
 DTSTART;VALUE=DATE:20270429
 DTEND;VALUE=DATE:20270430
-DESCRIPTION:End of Life for stable2703\n\nFull Calendar: https://github.co
- m/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:End of Life for monthly2703\n\nFull Calendar: https://github.c
+ om/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2704 Cutoff
+SUMMARY:monthly2704 Cutoff
 DTSTART;VALUE=DATE:20270426
 DTEND;VALUE=DATE:20270427
-DESCRIPTION:Cutoff for stable2704 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Cutoff for monthly2704 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2704 Release
+SUMMARY:monthly2704 Release
 DTSTART;VALUE=DATE:20270429
 DTEND;VALUE=DATE:20270430
-DESCRIPTION:Release of stable2704 (planned)\n\nFull Calendar: https://gith
- ub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:Release of monthly2704 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 BEGIN:VEVENT
-SUMMARY:stable2704 End of Life
+SUMMARY:monthly2704 End of Life
 DTSTART;VALUE=DATE:20270527
 DTEND;VALUE=DATE:20270528
-DESCRIPTION:End of Life for stable2704\n\nFull Calendar: https://github.co
- m/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+DESCRIPTION:End of Life for monthly2704\n\nFull Calendar: https://github.c
+ om/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:monthly2705 Cutoff
+DTSTART;VALUE=DATE:20270524
+DTEND;VALUE=DATE:20270525
+DESCRIPTION:Cutoff for monthly2705 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:monthly2705 Release
+DTSTART;VALUE=DATE:20270527
+DTEND;VALUE=DATE:20270528
+DESCRIPTION:Release of monthly2705 (planned)\n\nFull Calendar: https://git
+ hub.com/paritytech/release-registry/blob/main/CALENDAR.md#calendar
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:monthly2705 End of Life
+DTSTART;VALUE=DATE:20270624
+DTEND;VALUE=DATE:20270625
+DESCRIPTION:End of Life for monthly2705\n\nFull Calendar: https://github.c
+ om/paritytech/release-registry/blob/main/CALENDAR.md#calendar
 END:VEVENT
 END:VCALENDAR

@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Release or patch name (e.g. stable2612 or stable2609-3)'
+        description: 'Release or patch name (e.g. monthly2702, stable2701 or stable2609-3)'
         required: true
         type: string
       date:

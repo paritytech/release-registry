@@ -4,10 +4,21 @@ from datetime import datetime, timedelta
 import sys
 import re
 
-from registry import date_of, is_monthly, release_sort_key
+import registry
+from registry import is_lts, is_monthly, release_sort_key
 
 MONTHLY = 'monthly'
 QUARTERLY = 'quarterly'
+
+# From 2027 on the name tells what a release of the monthly train is: 'monthlyYYMM' is a monthly
+# release and 'stableYYMM' a long-term support (LTS) release. The monthly releases of 2026,
+# stable2611 and stable2612, were named before that.
+STABLE_PREFIX = 'stable'
+MONTHLY_PREFIX = 'monthly'
+FIRST_YEAR_OF_MONTHLY_NAMES = 27
+
+# An LTS release is supported for one year from the day it is published.
+LTS_SUPPORT_DAYS = 365
 
 # How many planned monthly releases the registry keeps ahead of the newest released one.
 PLAN_AHEAD_COUNT = 6
@@ -18,12 +29,15 @@ MONTHLY_KEY_ORDER = ['name', 'semver', 'cadence', 'lts', 'cutoff', 'publish', 's
 # The states in which a release accepts each action. An action on a release that is already out
 # (or deprecated) would set its state back, and for a monthly release it would also rewrite the
 # releases around it, as their semver and end-of-life dates follow from one another. Planning a
-# release that is cut off would replace its cutoff date and tag with an estimate.
+# release that is cut off would replace its cutoff date and tag with an estimate. A release that
+# was never published cannot be deprecated: no command would get it out of that state again.
+# Publishing a released release again is a correction and needs --correct, see check_publish_again.
 RELEASE_ACTIONS = {
     'plan': ('planned', 'skipped'),
     'cutoff': ('planned', 'staging'),
     'publish': ('planned', 'staging', 'released'),
     'skip': ('planned', 'staging', 'skipped'),
+    'deprecate': ('released', 'deprecated'),
 }
 
 def load_json(file_path):
@@ -40,13 +54,17 @@ def save_json(data, file_path):
         f.write(text)
 
 def validate_version(version):
-    if not re.fullmatch(r'stable2[0-9](0[1-9]|1[0-2])(-[1-9][0-9]*)?', version):
-        raise ValueError("Invalid version format. Expected 'stableYYMM' or 'stableYYMM-X' for patches.")
+    if not registry.NAME_PATTERN.fullmatch(version):
+        raise ValueError("Invalid version format. Expected 'stableYYMM' or 'monthlyYYMM', "
+                         "with '-X' appended for a patch.")
+
+def is_patch_name(version):
+    return registry.patch_number(version) is not None
 
 def validate_release(version):
     """For the commands that work on a whole release: the name of a patch is not accepted."""
     validate_version(version)
-    if '-' in version:
+    if is_patch_name(version):
         raise ValueError(f"Expected a release, but {version} is a patch")
 
 def validate_semver(semver):
@@ -60,7 +78,7 @@ def validate_date(date_str):
         raise ValueError("Invalid date format. Expected 'YYYY-MM-DD'.")
 
 def find_release(data, version):
-    release_version = version.split('-')[0]
+    release_version = registry.release_of(version)
     for project in data.values():
         for release in project['releases']:
             if release['name'] == release_version:
@@ -73,9 +91,6 @@ def is_deprecated(item):
 def state_of(item):
     return 'deprecated' if is_deprecated(item) else item['state']
 
-def is_lts(release):
-    return release.get('lts') is True
-
 def superseded_on(item, use_instead, date):
     """Whether a release or patch was deprecated in favour of `use_instead` on `date`."""
     if not is_deprecated(item):
@@ -83,25 +98,29 @@ def superseded_on(item, use_instead, date):
     deprecated = item['state']['deprecated']
     return deprecated.get('useInstead') == use_instead and deprecated.get('since') == date
 
-def last_full_week_monday(year, month):
-    """The Monday of the release week of a month: the last Monday whose Friday is in the same month."""
-    last_day = datetime(year + month // 12, month % 12 + 1, 1).date() - timedelta(days=1)
-    last_friday = last_day - timedelta(days=(last_day.weekday() - 4) % 7)
-    return last_friday - timedelta(days=4)
-
 def release_week(name):
     """The dates the week rule gives a monthly release: (cutoff Monday, publish Thursday)."""
-    year, month = release_sort_key(name)
-    cutoff = last_full_week_monday(2000 + year, month)
-    return cutoff, cutoff + timedelta(days=3)
+    return registry.release_week(*release_sort_key(name))
 
-def next_release_name(name):
+def monthly_release_name(year, month):
+    """The name of the monthly release of a month. The year has two digits, as in the name."""
+    prefix = MONTHLY_PREFIX if year >= FIRST_YEAR_OF_MONTHLY_NAMES else STABLE_PREFIX
+    return f'{prefix}{year:02d}{month:02d}'
+
+def is_lts_name(name):
+    """Whether a new release of the monthly train with this name is an LTS release."""
+    prefix, year, _, _ = registry.parse_name(name)
+    return prefix == STABLE_PREFIX and year >= FIRST_YEAR_OF_MONTHLY_NAMES
+
+def month_of(name):
+    """The month of a release for a message, like '2027-01'."""
     year, month = release_sort_key(name)
-    if month == 12:
-        year, month = year + 1, 1
-    else:
-        month += 1
-    return f'stable{year:02d}{month:02d}'
+    return f'20{year:02d}-{month:02d}'
+
+def lts_end_of_life(publish):
+    """The estimated end of life of an LTS release that is published on `publish`."""
+    end_of_life = datetime.strptime(publish, '%Y-%m-%d') + timedelta(days=LTS_SUPPORT_DAYS)
+    return {'estimated': end_of_life.strftime('%Y-%m-%d')}
 
 def next_minor(semver):
     """1.26.0 becomes 1.27.0."""
@@ -122,9 +141,8 @@ def patch_semver(release, patch_number):
         return None
 
 def monthly_releases(project):
-    """The monthly releases of a project, oldest first."""
-    monthly = [release for release in project['releases'] if is_monthly(release)]
-    return sorted(monthly, key=lambda release: release_sort_key(release['name']))
+    """The monthly releases of a project, the LTS ones included, oldest first."""
+    return registry.monthly_releases(project['releases'])
 
 def earlier_monthly_releases(project, release):
     key = release_sort_key(release['name'])
@@ -133,8 +151,40 @@ def earlier_monthly_releases(project, release):
 def check_release_action(release, action):
     state = state_of(release)
     if state not in RELEASE_ACTIONS[action]:
-        hint = " Plan it again first." if state == 'skipped' else ""
+        if action == 'deprecate':
+            hint = " Only a release that is out can be deprecated."
+        else:
+            hint = " Plan it again first." if state == 'skipped' else ""
         raise ValueError(f"Cannot {action} {release['name']}: its state is '{state}'.{hint}")
+
+def check_publish_again(release, correct):
+    """
+    A release that is already released is only published again on purpose, with --correct, to
+    change its date. Otherwise the name of a patch with its number left off would rewrite the
+    release: its publish date, and for a monthly release also the deprecation of the one before it.
+    """
+    name = release['name']
+    released = release['state'] == 'released'
+    if released and not correct:
+        raise ValueError(f"Cannot publish {name}: it is already released, on {registry.date_of(release['publish'])}. "
+                         f"For a patch, add its number: {name}-<N>. To correct the date of the release, run: "
+                         f"python3 scripts/manage.py release publish {name} <date> --correct")
+    if correct and not released:
+        raise ValueError(f"Cannot correct {name}: it is not released yet, its state is '{state_of(release)}'. "
+                         f"Leave out --correct.")
+
+def check_publish_order(chain):
+    """
+    Fails if a release of the monthly train is not published after the one before it. A release
+    is supported until the next one is published, so it would end on or before the day it starts.
+    `chain` has the releases that are not skipped, oldest first.
+    """
+    for previous, release in zip(chain, chain[1:]):
+        previous_date, date = registry.date_of(previous['publish']), registry.date_of(release['publish'])
+        if date <= previous_date:
+            raise ValueError(f"{release['name']} has the publish date {date}, which is not after the one of "
+                             f"{previous['name']} ({previous_date}). Monthly releases are published one after "
+                             f"the other: give one of them another date, or skip it.")
 
 def check_not_overtaken(project, name):
     """
@@ -147,6 +197,24 @@ def check_not_overtaken(project, name):
     if later:
         raise ValueError(f"Cannot plan {name}: the later release {later[0]} is already cut off or released.")
 
+def check_new_monthly_name(project, name):
+    """
+    Fails if a new release of the monthly train cannot have this name: a month has one release,
+    which is either a monthly or an LTS one, and the name has to fit the year.
+    """
+    prefix, year, month, _ = registry.parse_name(name)
+    if prefix == MONTHLY_PREFIX and year < FIRST_YEAR_OF_MONTHLY_NAMES:
+        raise ValueError(f"Cannot plan {name}: the name 'monthlyYYMM' starts in 20{FIRST_YEAR_OF_MONTHLY_NAMES}. "
+                         f"The monthly release of {month_of(name)} is named {monthly_release_name(year, month)}.")
+
+    taken = next((other for other in monthly_releases(project) if release_sort_key(other['name']) == (year, month)), None)
+    if taken:
+        kind = 'LTS' if is_lts(taken) else 'monthly'
+        hint = ""
+        if is_lts_name(name):
+            hint = f" {name} would be an LTS release: remove {taken['name']} first if it is to take its place."
+        raise ValueError(f"Cannot plan {name}: {month_of(name)} already has the {kind} release {taken['name']}.{hint}")
+
 def monthly_dates(cutoff):
     """The estimated (cutoff, publish) dates of a monthly release that is cut on `cutoff`."""
     cutoff_date = datetime.strptime(cutoff, '%Y-%m-%d')
@@ -155,16 +223,23 @@ def monthly_dates(cutoff):
     publish_date = cutoff_date + timedelta(days=3)  # Thursday of the same week
     return cutoff, publish_date.strftime('%Y-%m-%d')
 
-def new_monthly_release(name, cutoff):
-    """A planned monthly release. Its semver and end of life are filled in by sync_monthly_chain."""
+def new_monthly_release(name, cutoff, lts=False):
+    """
+    A planned release of the monthly train. Its semver is filled in by sync_monthly_chain, and so
+    is its end of life, unless it is an LTS release.
+    """
     cutoff, publish = monthly_dates(cutoff)
-    return {
+    release = {
         'name': name,
         'cadence': MONTHLY,
         'cutoff': {'estimated': cutoff},
         'publish': {'estimated': publish},
         'state': 'planned'
     }
+    if lts:
+        release['lts'] = True
+        release['endOfLife'] = lts_end_of_life(publish)
+    return release
 
 def sort_releases(project):
     project['releases'].sort(key=lambda release: release_sort_key(release['name']))
@@ -172,7 +247,8 @@ def sort_releases(project):
 def sync_monthly_chain(project):
     """
     Re-derives the fields of the monthly releases that follow from the releases around them. It
-    changes nothing if they are already consistent and is run before every save:
+    changes nothing if they are already consistent and is run before every save. It fails if two
+    releases share a month, or if a release is not published after the one before it.
 
     - End of life: a monthly release is supported until the next one that is not skipped is
       published. If none is planned yet, the date comes from the week rule.
@@ -181,11 +257,20 @@ def sync_monthly_chain(project):
       is published is what the planned releases after it follow.
     - SemVer of patches: every patch has the major and minor version of its release.
 
-    Skipped, deprecated and LTS releases keep their end of life.
+    Skipped, deprecated and LTS releases keep their end of life. An LTS release takes part in
+    everything else: it has the next minor version, and the release before it is supported until
+    it is published.
     """
     monthly = monthly_releases(project)
-    skipped = {release['name'] for release in monthly if release['state'] == 'skipped'}
-    chain = [release for release in monthly if release['name'] not in skipped]
+
+    months = {}
+    for release in monthly:
+        other = months.setdefault(release_sort_key(release['name']), release['name'])
+        if other != release['name']:
+            raise ValueError(f"{other} and {release['name']} are both releases of {month_of(other)}. Remove one of them.")
+
+    chain = [release for release in monthly if release['state'] != 'skipped']
+    check_publish_order(chain)
 
     for index, release in enumerate(chain):
         name = release['name']
@@ -201,18 +286,12 @@ def sync_monthly_chain(project):
                                  f"release plan {name} <cutoff-date> <semver>")
 
         if not is_lts(release) and not is_deprecated(release):
-            if index + 1 < len(chain):
-                end_of_life = date_of(chain[index + 1]['publish'])
-            else:
-                successor = next_release_name(name)
-                while successor in skipped:
-                    successor = next_release_name(successor)
-                end_of_life = release_week(successor)[1]
+            end_of_life = registry.next_publish_date(monthly, release)
             release['endOfLife'] = {'estimated': end_of_life.strftime('%Y-%m-%d')}
 
     for release in monthly:
         for patch in release.get('patches', []):
-            semver = patch_semver(release, patch['name'].split('-')[-1])
+            semver = patch_semver(release, registry.patch_number(patch['name']))
             if semver:
                 patch['semver'] = semver
             else:
@@ -234,25 +313,31 @@ def plan_ahead(project, count=PLAN_AHEAD_COUNT):
         raise ValueError("There is no monthly release to plan ahead from. Plan the first one with: "
                          "release plan <release> <cutoff-date> <semver>")
 
-    releases = {release['name']: release for release in project['releases']}
+    # A month has one release of the monthly train, whatever its name is.
+    by_month = {release_sort_key(release['name']): release for release in monthly}
+    names = {release['name'] for release in project['releases']}
     started = [release for release in monthly if release['state'] not in ('planned', 'skipped')]
-    name = next_release_name(started[-1]['name']) if started else monthly[0]['name']
+    if started:
+        month = registry.next_month(*release_sort_key(started[-1]['name']))
+    else:
+        month = release_sort_key(monthly[0]['name'])
 
     added = []
     planned = 0
     while planned < count:
-        release = releases.get(name)
+        release = by_month.get(month)
         if release is None:
+            name = monthly_release_name(*month)
             validate_version(name)
+            if name in names:
+                raise ValueError(f"Cannot plan ahead: {name} already exists as a quarterly release")
             release = new_monthly_release(name, release_week(name)[0].strftime('%Y-%m-%d'))
             project['releases'].append(release)
             added.append(name)
-        elif not is_monthly(release):
-            raise ValueError(f"Cannot plan ahead: {name} already exists as a quarterly release")
 
         if release['state'] == 'planned':
             planned += 1
-        name = next_release_name(name)
+        month = registry.next_month(*month)
 
     sort_releases(project)
     return added
@@ -385,6 +470,8 @@ def publish_monthly_release(project, release, date, semver):
         release['semver'] = semver
     release['publish'] = {'when': date, 'tag': f'polkadot-{name}'}
     release['state'] = 'released'
+    if is_lts(release):
+        release['endOfLife'] = lts_end_of_life(date)
 
     replaced = []
     for earlier in earlier_releases:
@@ -424,26 +511,33 @@ def update_monthly_release(project, release, date, field, semver):
         release['cutoff'] = {'estimated': cutoff}
         release['publish'] = {'estimated': publish}
         release['state'] = 'planned'
+        if is_lts(release):
+            release['endOfLife'] = lts_end_of_life(publish)
         if semver:
             release['semver'] = semver
         check_planned_semver(project, release, semver)
 
-def update_release(data, version, date, field, semver=None, cadence=None):
+def update_release(data, version, date, field, semver=None, cadence=None, correct=False):
     project, release = find_release(data, version)
-    is_patch = '-' in version
+    is_patch = is_patch_name(version)
 
     if cadence and (field != 'plan' or is_patch):
         raise ValueError("--cadence can only be used when planning a release")
+    if correct and (field != 'publish' or is_patch):
+        raise ValueError("--correct can only be used when publishing a release")
 
     if not release and field == 'plan' and not is_patch:
         # Create a new release if it doesn't exist
         project = next(iter(data.values()))  # Get the first (and only) project
         if (cadence or MONTHLY) == MONTHLY:
+            check_new_monthly_name(project, version)
             check_not_overtaken(project, version)
-            new_release = new_monthly_release(version, date)
+            new_release = new_monthly_release(version, date, lts=is_lts_name(version))
             if semver:
                 new_release['semver'] = semver
         else:
+            if not version.startswith(STABLE_PREFIX):
+                raise ValueError(f"Cannot plan {version}: a quarterly release is named 'stableYYMM'")
             new_release = new_quarterly_release(version, date, semver)
         project['releases'].append(new_release)
         sort_releases(project)
@@ -455,7 +549,7 @@ def update_release(data, version, date, field, semver=None, cadence=None):
         return False
 
     if is_patch:
-        patch_number = version.split('-')[1]
+        patch_number = registry.patch_number(version)
         if field in ('cutoff', 'publish') and state_of(release) not in ('released', 'deprecated'):
             raise ValueError(f"Cannot {field} {version}: {release['name']} is not released, "
                              f"its state is '{state_of(release)}'.")
@@ -469,6 +563,8 @@ def update_release(data, version, date, field, semver=None, cadence=None):
         raise ValueError(f"{version} exists as a {release.get('cadence', QUARTERLY)} release, its cadence cannot be changed")
 
     check_release_action(release, field)
+    if field == 'publish':
+        check_publish_again(release, correct)
     if is_monthly(release):
         update_monthly_release(project, release, date, field, semver)
     elif field == 'cutoff':
@@ -511,6 +607,7 @@ def deprecate_release(data, version, date, use_instead):
     if not release:
         return False
 
+    check_release_action(release, 'deprecate')
     mark_deprecated(release, date, use_instead)
     return True
 
@@ -531,7 +628,7 @@ def skip_release(data, version):
     if not release:
         return False
 
-    if '-' in version:  # It's a patch
+    if is_patch_name(version):  # It's a patch
         for patch in release.get('patches', []):
             if patch['name'] == version:
                 patch['state'] = 'skipped'
@@ -568,9 +665,10 @@ def backfill_patches(data, version=None, start_date=None):
     releases_updated = False
     for project in data.values():
         for release in project['releases']:
-            if release['name'].startswith('stable') and (version is None or release['name'] == version):
+            if version is None or release['name'] == version:
                 # Monthly releases have no patch schedule, their patches are planned one by one.
-                if is_monthly(release):
+                # An LTS release only gets one when it is asked for by name.
+                if is_monthly(release) and not (version and is_lts(release)):
                     if version:
                         raise ValueError(f"{version} is a monthly release and has no patch schedule. "
                                          f"Plan a single patch with: release plan {version}-<N> <date>")
@@ -623,7 +721,7 @@ def handle_release_command(args, data):
     if args.semver:
         validate_semver(args.semver)
 
-    if update_release(data, args.version, date, args.field, args.semver or None, args.cadence):
+    if update_release(data, args.version, date, args.field, args.semver or None, args.cadence, args.correct):
         save_json(data, args.file)
         print(f"Successfully updated {args.field} for {args.version}")
     else:
@@ -644,7 +742,7 @@ def handle_plan_ahead_command(args, data):
 
 def handle_recommend_command(args, data):
     validate_version(args.version)
-    if '-' in args.version:
+    if is_patch_name(args.version):
         raise ValueError("Pass the patch number on its own, e.g. 'recommend stable2609 2'")
     if args.patch and not re.fullmatch(r'[1-9][0-9]*', args.patch):
         raise ValueError("Invalid patch number. Expected a positive integer.")
@@ -727,10 +825,11 @@ def main(argv=None):
     # Release parser
     release_parser = subparsers.add_parser('release')
     release_parser.add_argument('field', choices=['cutoff', 'publish', 'plan'])
-    release_parser.add_argument('version', help="Release version (e.g., stable2401 or stable2401-1 for patches)")
+    release_parser.add_argument('version', help="Release version (e.g., monthly2702 or stable2701, with -1 appended for a patch)")
     release_parser.add_argument('date', help="Date in YYYY-MM-DD format")
     release_parser.add_argument('semver', nargs='?', help="Semantic version (e.g., 1.17.0) - optional. Monthly releases derive it from the previous one")
     release_parser.add_argument('--cadence', choices=[MONTHLY, QUARTERLY], help=f"Cadence of a newly planned release (default: {MONTHLY})")
+    release_parser.add_argument('--correct', action='store_true', help="With publish: change the date of a release that is already released")
 
     # Plan ahead parser
     plan_ahead_parser = subparsers.add_parser('plan-ahead')
@@ -753,11 +852,11 @@ def main(argv=None):
 
     # Skip parser
     skip_parser = subparsers.add_parser('skip')
-    skip_parser.add_argument('version', help="Release or patch version to skip (e.g., stable2401 or stable2401-1 for patches)")
+    skip_parser.add_argument('version', help="Release or patch version to skip (e.g., monthly2702, or monthly2702-1 for a patch)")
 
     # Backfill patches parser
     backfill_parser = subparsers.add_parser('backfill-patches')
-    backfill_parser.add_argument('version', nargs='?', help="Specific stable version to backfill (e.g., stable2401)")
+    backfill_parser.add_argument('version', nargs='?', help="Specific quarterly or LTS release to backfill (e.g., stable2701)")
     backfill_parser.add_argument('--start-date', help="Start date for the first patch cutoff (must be a Monday, format: YYYY-MM-DD)")
 
     # Remove patches parser

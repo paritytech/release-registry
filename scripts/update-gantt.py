@@ -8,7 +8,7 @@ import argparse
 import sys
 from typing import List, Dict, Any
 
-from registry import is_monthly
+from registry import is_lts, is_monthly, monthly_releases, next_publish_date, patch_number, release_sort_key
 
 def parse_date(date_info: Any) -> datetime:
 	if isinstance(date_info, str):
@@ -28,28 +28,33 @@ COLOR_TEXT = '#191919'          # text on the background and on the planned bars
 COLOR_TEXT_ON_RELEASED = '#FFFFFF' # text on the released bars
 BAR_ALPHA = 0.8
 
-# Height of the parts of the chart in inches. The panel of the quarterly releases has one row
-# for each release and each patch, so it shrinks as these releases reach their end of life.
+# Height of the parts of the chart in inches. The panel of the LTS and quarterly releases has one
+# row for each release and each patch, so it shrinks as these releases reach their end of life.
 FIGURE_WIDTH = 15
-MONTHLY_BAND_HEIGHT = 0.6
+MONTHLY_BAND_HEIGHT = 0.7
 MONTHLY_PATCH_LANE_HEIGHT = 0.4
+MONTHLY_BAND_Y = 1          # position of the row of segments on the y axis of the monthly panel
+MONTHLY_BAND_THICKNESS = 0.8
 MONTHLY_LABEL_FONT_SIZES = [11, 10, 9, 8]
-MONTHLY_LABEL_PADDING = 10  # pixels that have to stay free in a segment, next to its label
-QUARTERLY_ROW_HEIGHT = 0.12
-QUARTERLY_MIN_HEIGHT = 2
+MONTHLY_LABEL_PADDING = 10  # pixels that have to stay free in a segment, around its label
+LONG_TERM_ROW_HEIGHT = 0.12
+LONG_TERM_MIN_HEIGHT = 2
 
 def is_deprecated(item: Dict) -> bool:
 	return isinstance(item['state'], dict) and 'deprecated' in item['state']
 
 def process_releases(data: Dict) -> List[Dict]:
-	"""The rows of the quarterly panel: every supported quarterly release, followed by its patches."""
+	"""
+	The rows of the long-term panel: every supported release that has a year of support, followed
+	by its patches. These are the LTS releases and the quarterly ones.
+	"""
 	tasks = []
 
 	sdk_data = data.get("Polkadot SDK", {})
 	releases = sdk_data.get("releases", [])
 
 	for release in releases:
-		if is_monthly(release):
+		if is_monthly(release) and not is_lts(release):
 			continue
 		if is_deprecated(release) or release['state'] == 'skipped':
 			continue
@@ -65,7 +70,8 @@ def process_releases(data: Dict) -> List[Dict]:
 			'name': name,
 			'start': start_date,
 			'end': end_date,
-			'color': COLOR_RELEASED_BAR if release['state'] == 'released' else COLOR_PLANNED_BAR
+			'color': COLOR_RELEASED_BAR if release['state'] == 'released' else COLOR_PLANNED_BAR,
+			'lts': is_lts(release)
 		})
 
 		for patch in release.get('patches', []):
@@ -80,46 +86,57 @@ def process_releases(data: Dict) -> List[Dict]:
 			color = COLOR_SKIPPED_PATCH if is_skipped else (COLOR_PLANNED_PATCH if is_planned else COLOR_RELEASED_PATCH)
 
 			tasks.append({
-				'name': patch['name'].split('-')[1],
+				'name': patch_number(patch['name']),
 				'start': patch_date,
 				'end': patch_end,
-				'color': color
+				'color': color,
+				'lts': False
 			})
 
 	return tasks
 
 def process_monthly_releases(data: Dict) -> tuple[List[Dict], List[Dict]]:
 	"""
-	The monthly panel: one segment for each monthly release, from the day it is published until
-	the next one replaces it, and one marker for each of their patches. Skipped releases are left
-	out. `past` marks what belongs to a release that is deprecated.
+	The monthly panel: one segment for each release of the monthly train, from the day it is
+	published until the next one is published, and one marker for each of their patches. Skipped
+	releases are left out. `past` marks what belongs to a release that is deprecated.
+
+	An LTS release is part of the train and has a segment here as well. Its year of support and its
+	patches are in the long-term panel.
 	"""
 	segments = []
 	markers = []
 
 	sdk_data = data.get("Polkadot SDK", {})
-	releases = sdk_data.get("releases", [])
+	monthly = monthly_releases(sdk_data.get("releases", []))
 
-	for release in releases:
-		if not is_monthly(release) or release['state'] == 'skipped':
+	for release in monthly:
+		if release['state'] == 'skipped':
 			continue
 
 		start_date = parse_date(release['publish'])
-		end_date = parse_date(release['endOfLife'])
+		if is_lts(release):
+			end_date = datetime.combine(next_publish_date(monthly, release), datetime.min.time())
+		else:
+			end_date = parse_date(release['endOfLife'])
 
 		if not (start_date and end_date):
 			continue
 
 		past = is_deprecated(release)
 		is_released = past or release['state'] == 'released'
+		year, month = release_sort_key(release['name'])
 
 		segments.append({
-			'name': release['name'].replace('stable', ''),
+			'name': f'{year:02d}{month:02d}',
 			'start': start_date,
 			'end': end_date,
 			'color': COLOR_RELEASED_BAR if is_released else COLOR_PLANNED_BAR,
 			'past': past
 		})
+
+		if is_lts(release):
+			continue
 
 		for patch in release.get('patches', []):
 			patch_date = parse_date(patch['publish'])
@@ -165,7 +182,7 @@ def limit_to_time_window(tasks: List[Dict], segments: List[Dict], markers: List[
 
 def draw_monthly_panel(ax, segments: List[Dict], markers: List[Dict]) -> List:
 	"""Draws the monthly releases as one row. Returns the labels of the segments, to check that they fit."""
-	band_y, lane_y = 1, 0
+	band_y, lane_y = MONTHLY_BAND_Y, 0
 	labels = []
 
 	for segment in segments:
@@ -173,7 +190,7 @@ def draw_monthly_panel(ax, segments: List[Dict], markers: List[Dict]) -> List:
 		ax.barh(band_y,
 				(segment['end'] - segment['start']).days,
 				left=segment['start'],
-				height=0.8,
+				height=MONTHLY_BAND_THICKNESS,
 				color=segment['color'],
 				alpha=BAR_ALPHA,
 				edgecolor='white',
@@ -185,8 +202,8 @@ def draw_monthly_panel(ax, segments: List[Dict], markers: List[Dict]) -> List:
 		label.set_in_layout(False)
 		labels.append((label, segment))
 
-	# The patches are not labelled, as in the panel of the quarterly releases: a patch sits below
-	# the release it belongs to.
+	# The patches are not labelled, as in the long-term panel: a patch sits below the release it
+	# belongs to.
 	for marker in markers:
 		ax.barh(lane_y,
 				(marker['end'] - marker['start']).days,
@@ -210,23 +227,47 @@ def draw_monthly_panel(ax, segments: List[Dict], markers: List[Dict]) -> List:
 def fit_labels(fig, ax, labels: List) -> None:
 	"""
 	A label that is wider than its segment would run into the segments next to it. Each label gets
-	the largest font size at which it fits, and is left out if it is too wide even at the smallest.
+	the largest font size at which it fits. In a segment that is too narrow for that the label is
+	turned upright, and it is left out if it does not fit that way either.
 	"""
 	fig.canvas.draw()  # the positions are only known once the chart is laid out
 	renderer = fig.canvas.get_renderer()
 
-	for label, segment in labels:
+	bottom = ax.transData.transform((0, MONTHLY_BAND_Y - MONTHLY_BAND_THICKNESS / 2))[1]
+	top = ax.transData.transform((0, MONTHLY_BAND_Y + MONTHLY_BAND_THICKNESS / 2))[1]
+
+	def fits(label, segment) -> bool:
 		left = ax.transData.transform((mdates.date2num(segment['start']), 0))[0]
 		right = ax.transData.transform((mdates.date2num(segment['end']), 0))[0]
+		extent = label.get_window_extent(renderer)
+		return (extent.width + MONTHLY_LABEL_PADDING <= right - left
+				and extent.height + MONTHLY_LABEL_PADDING <= top - bottom)
 
-		for fontsize in MONTHLY_LABEL_FONT_SIZES:
+	for label, segment in labels:
+		for rotation, fontsize in [(rotation, fontsize) for rotation in (0, 90) for fontsize in MONTHLY_LABEL_FONT_SIZES]:
+			label.set_rotation(rotation)
 			label.set_fontsize(fontsize)
-			if label.get_window_extent(renderer).width + MONTHLY_LABEL_PADDING <= right - left:
+			if fits(label, segment):
 				break
 		else:
 			label.set_visible(False)
 
-def draw_quarterly_panel(ax, tasks: List[Dict]) -> None:
+def long_term_label(task: Dict) -> str:
+	"""The label of a row of the long-term panel: the name of a release, and nothing for a patch."""
+	if task['name'].startswith('stable'):
+		return 'stable\n' + task['name'].replace('stable', '') + (' LTS' if task['lts'] else '')
+	return ''
+
+def long_term_title(tasks: List[Dict]) -> str:
+	lts = any(task['lts'] for task in tasks)
+	quarterly = any(task['name'].startswith('stable') and not task['lts'] for task in tasks)
+	if lts and quarterly:
+		return 'Long-term support (LTS) and quarterly (legacy) releases'
+	if lts:
+		return 'Long-term support (LTS) releases'
+	return 'Quarterly releases (legacy)'
+
+def draw_long_term_panel(ax, tasks: List[Dict]) -> None:
 	# Plot bars
 	for idx, task in enumerate(tasks):
 		ax.barh(idx,
@@ -236,21 +277,21 @@ def draw_quarterly_panel(ax, tasks: List[Dict]) -> None:
 				alpha=BAR_ALPHA)
 
 	# Customize axis
-	ax.set_ylim(-0.5, len(tasks) - 0.5)
+	ax.set_ylim(-0.5, max(len(tasks), 1) - 0.5)  # an empty panel still needs a height
 	ax.set_yticks(range(len(tasks)))
-	ax.set_yticklabels(['stable\n'+t['name'].replace('stable', '') if 'stable' in t['name'] else '' for t in tasks], fontsize=15)
+	ax.set_yticklabels([long_term_label(task) for task in tasks], fontsize=15)
 
 	ax.grid(True, axis='x', alpha=0.3)
-	ax.set_title('Quarterly releases (legacy)', loc='left', fontsize=12)
+	ax.set_title(long_term_title(tasks), loc='left', fontsize=12)
 
 def create_gantt_chart(tasks: List[Dict], segments: List[Dict], markers: List[Dict], output: str, dpi: int = 300):
-	# One panel for the monthly releases and one for the quarterly ones, on the same time axis.
-	# A panel without anything to show is left out.
+	# One panel for the monthly releases and one for the LTS and quarterly ones, on the same time
+	# axis. A panel without anything to show is left out.
 	heights = []
 	if segments:
 		heights.append(MONTHLY_BAND_HEIGHT + (MONTHLY_PATCH_LANE_HEIGHT if markers else 0))
 	if tasks or not segments:
-		heights.append(max(len(tasks) * QUARTERLY_ROW_HEIGHT, QUARTERLY_MIN_HEIGHT))
+		heights.append(max(len(tasks) * LONG_TERM_ROW_HEIGHT, LONG_TERM_MIN_HEIGHT))
 
 	# 1.6 inches are for the title, the legend and the dates below the chart
 	fig, axes = plt.subplots(len(heights), 1,
@@ -264,7 +305,7 @@ def create_gantt_chart(tasks: List[Dict], segments: List[Dict], markers: List[Di
 	if segments:
 		labels = draw_monthly_panel(axes[0], segments, markers)
 	if tasks or not segments:
-		draw_quarterly_panel(axes[-1], tasks)
+		draw_long_term_panel(axes[-1], tasks)
 
 	legend = [
 		Patch(color=COLOR_RELEASED_BAR, alpha=BAR_ALPHA, label='Released'),

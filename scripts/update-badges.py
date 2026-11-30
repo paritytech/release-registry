@@ -10,12 +10,16 @@ Just run it in its stock configuration from the root folder:
 import json
 import os
 import requests
-import re
 from datetime import datetime
 
 import registry
 
-releases = json.load(open("releases-v1.json"))
+def badge_text(text):
+    """
+    Escapes a text for the path of a shields.io badge. There a single '-' separates the label, the
+    message and the colour, and a single '_' stands for a space.
+    """
+    return text.replace('-', '--').replace('_', '__')
 
 def download(url, filename):
     print(f"Downloading {url}")
@@ -29,9 +33,10 @@ def download(url, filename):
         raise Exception(f"Failed to download SVG. Status code: {response.status_code}")
 
 def update_latest():
+    releases = json.load(open("releases-v1.json"))
     recommended = releases["Polkadot SDK"]["recommended"]
 
-    latest = recommended['release']
+    latest = badge_text(recommended['release'])
     if 'patch' in recommended:
         latest += f"_{recommended['patch']}"
 
@@ -67,11 +72,10 @@ def update_next():
     if next_release:
         publish_info = next_release['publish']
         date = format_date(publish_info)
-        
-        # extract the 'stableYYMM' part
-        stable = re.search(r'(stable\d+)', next_release['name']).group(1)
-        
-        next_url = f"https://img.shields.io/badge/Next%20Release%20%28{stable}%29-{date}-orange"
+
+        name = badge_text(next_release['name'])
+
+        next_url = f"https://img.shields.io/badge/Next%20Release%20%28{name}%29-{date}-orange"
         next_name = "badges/polkadot-sdk-next.svg"
         download(next_url, next_name)
     else:

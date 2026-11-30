@@ -7,7 +7,10 @@
 # and the next minor version. This workflow is for the exceptions: a release
 # that has to move to another week, and a first monthly release, which has no
 # previous one to take its node version from. Given a patch name
-# (e.g. stable2611-1) it plans a single patch for that date.
+# (e.g. monthly2702-1) it plans a single patch for that date.
+#
+# From 2027 on a monthly release is named monthlyYYMM. A new release with a
+# stableYYMM name is planned as an LTS release, with one year of support.
 
 name: Plan release
 
@@ -15,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Release name (e.g. stable2612)'
+        description: 'Release name (e.g. monthly2702)'
         required: true
         type: string
       cutoff-date:
@@ -23,7 +26,7 @@ on:
         required: true
         type: string
       node_version:
-        description: 'Node version (e.g. 1.27.0). Leave empty: it follows from the previous monthly release'
+        description: 'Node version (e.g. 1.29.0). Leave empty: it follows from the previous monthly release'
         required: false
         type: string
         default: ''

@@ -36,13 +36,32 @@ REGISTRY = {
                 ]
             },
             {
+                'name': 'monthly2702',
+                'semver': '1.29.0',
+                'cadence': 'monthly',
+                'cutoff': {'estimated': '2027-02-22'},
+                'publish': {'estimated': '2027-02-25'},
+                'state': 'planned',
+                'endOfLife': {'estimated': '2027-03-25'},
+                'patches': [
+                    {
+                        'name': 'monthly2702-1',
+                        'cutoff': {'estimated': '2027-03-04'},
+                        'publish': {'estimated': '2027-03-04'},
+                        'state': 'planned',
+                        'semver': '1.29.1'
+                    }
+                ]
+            },
+            {
                 'name': 'stable2701',
                 'semver': '1.28.0',
                 'cadence': 'monthly',
+                'lts': True,
                 'cutoff': {'estimated': '2027-01-25'},
                 'publish': {'estimated': '2027-01-28'},
                 'state': 'planned',
-                'endOfLife': {'estimated': '2027-02-25'}
+                'endOfLife': {'estimated': '2028-01-28'}
             }
         ],
         'changelog': 'https://github.com/paritytech/polkadot-sdk/releases/tag/$TAG'
@@ -84,9 +103,36 @@ class ValidateTest(unittest.TestCase):
         self.assert_invalid(lambda releases: releases[1].update(lts='yes'), '[1].lts')
 
     def test_release_names(self):
-        self.assertEqual(self.errors_with(lambda releases: releases[1].update(name='stable2912')), [])
-        self.assert_invalid(lambda releases: releases[1].update(name='stable3001'), '[1].name')
-        self.assert_invalid(lambda releases: releases[0]['patches'][0].update(name='stable2609-01'), '[0].patches[0].name')
+        for name in ['stable2912', 'monthly2702', 'monthly2912']:
+            with self.subTest(name):
+                self.assertEqual(self.errors_with(lambda releases: releases[1].update(name=name)), [])
+
+        for name in ['stable3001', 'stable2613', 'stable2600', 'monthly-2702', 'monthly2713', 'monthly3001',
+                     'monthly', 'Monthly2702', 'stable-2702', 'monthly2702-1', 'stable2609-1']:
+            with self.subTest(name):
+                self.assert_invalid(lambda releases: releases[1].update(name=name), '[1].name')
+
+    def test_patch_names(self):
+        for name in ['stable2609-1', 'stable2609-14', 'monthly2702-1', 'monthly2702-14']:
+            with self.subTest(name):
+                self.assertEqual(self.errors_with(lambda releases: releases[0]['patches'][0].update(name=name)), [])
+
+        # The name of a release is not the name of a patch
+        for name in ['stable2609-01', 'stable2609-0', 'stable2609', 'monthly2702', 'monthly2702-0', 'monthly2702-01',
+                     'monthly2702-', 'monthly-2702-1', 'stable2613-1', 'monthly2700-1']:
+            with self.subTest(name):
+                self.assert_invalid(lambda releases: releases[0]['patches'][0].update(name=name), '[0].patches[0].name')
+
+    def test_recommended_release(self):
+        def errors_with(recommended):
+            data = copy.deepcopy(REGISTRY)
+            data['Polkadot SDK']['recommended'] = recommended
+            return validate.find_errors(data, SCHEMA)
+
+        self.assertEqual(errors_with({'release': 'monthly2702'}), [])
+        self.assertEqual(errors_with({'release': 'monthly2702', 'patch': '1'}), [])
+        self.assertEqual(len(errors_with({'release': 'monthly2702-1'})), 1)
+        self.assertEqual(len(errors_with({'release': 'monthly-2702'})), 1)
 
     def test_semver_must_be_a_string(self):
         self.assert_invalid(lambda releases: releases[1].update(semver=None), '[1].semver')

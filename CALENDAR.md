@@ -8,12 +8,13 @@ Full untruncated version index.
 
 | Version | SemVer | Cutoff | Publish | End of Life | State |
 |---------|--------|--------|---------|-------------|-------|
-| **stable2704** | 1.31.0 | 2027-04-26 | 2027-04-29 | 2027-05-27 | Planned |
-| **stable2703** | 1.30.0 | 2027-03-22 | 2027-03-25 | 2027-04-29 | Planned |
-| **stable2702** | 1.29.0 | 2027-02-22 | 2027-02-25 | 2027-03-25 | Planned |
-| **stable2701** | 1.28.0 | 2027-01-25 | 2027-01-28 | 2027-02-25 | Planned |
+| **monthly2705** | 1.32.0 | 2027-05-24 | 2027-05-27 | 2027-06-24 | Planned |
+| **monthly2704** | 1.31.0 | 2027-04-26 | 2027-04-29 | 2027-05-27 | Planned |
+| **monthly2703** | 1.30.0 | 2027-03-22 | 2027-03-25 | 2027-04-29 | Planned |
+| **monthly2702** | 1.29.0 | 2027-02-22 | 2027-02-25 | 2027-03-25 | Planned |
+| **stable2701** | 1.28.0 | 2027-01-25 | 2027-01-28 | 2028-01-28 | Planned |
 | **stable2612** | 1.27.0 | 2026-12-14 | 2026-12-17 | 2027-01-28 | Planned |
-| **stable2611** | 1.26.0 | 2026-11-23 | 2026-11-26 | 2026-12-17 | Planned |
+| **stable2611** | 1.26.0 | 2026-11-23 | 2026-11-26 | 2026-12-17 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2611) |
 | **stable2609** | 1.25.0 | 2026-08-17 | 2026-10-12 | 2027-10-01 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609) |
 | &nbsp;&nbsp;stable2609-1 | 1.25.1 | 2026-11-02 | 2026-11-02 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-1) |
 | &nbsp;&nbsp;stable2609-2 | 1.25.2 | 2026-11-12 | 2026-11-12 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-2) |

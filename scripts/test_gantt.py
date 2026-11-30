@@ -77,24 +77,43 @@ MONTHLY_RELEASES = [
         ]
     },
     {
-        'name': 'stable2701',
+        'name': 'monthly2701',
         'cadence': 'monthly',
         'cutoff': {'estimated': '2027-01-25'},
         'publish': {'estimated': '2027-01-28'},
         'state': 'skipped',
         'endOfLife': {'estimated': '2027-02-25'},
         'patches': [
-            {'name': 'stable2701-1', 'cutoff': {'estimated': '2027-02-02'}, 'publish': {'estimated': '2027-02-02'}, 'state': 'planned'}
+            {'name': 'monthly2701-1', 'cutoff': {'estimated': '2027-02-02'}, 'publish': {'estimated': '2027-02-02'}, 'state': 'planned'}
         ]
     },
     {
-        'name': 'stable2702',
+        'name': 'monthly2702',
         'cadence': 'monthly',
         'cutoff': {'estimated': '2027-02-22'},
         'publish': {'estimated': '2027-02-25'},
         'state': 'planned',
         'endOfLife': {'estimated': '2027-03-25'}
     }
+]
+
+# The LTS release of January 2027, with the monthly releases around it
+LTS_RELEASE = {
+    'name': 'stable2701',
+    'cadence': 'monthly',
+    'lts': True,
+    'cutoff': {'estimated': '2027-01-25'},
+    'publish': {'estimated': '2027-01-28'},
+    'state': 'planned',
+    'endOfLife': {'estimated': '2028-01-28'},
+    'patches': [
+        {'name': 'stable2701-1', 'cutoff': {'estimated': '2027-02-08'}, 'publish': {'estimated': '2027-02-11'}, 'state': 'planned'}
+    ]
+}
+RELEASES_AROUND_THE_LTS = [
+    {**MONTHLY_RELEASES[1], 'endOfLife': {'estimated': '2027-01-28'}},
+    LTS_RELEASE,
+    MONTHLY_RELEASES[3]
 ]
 
 def registry(*releases):
@@ -116,13 +135,28 @@ class QuarterlyPanelTest(unittest.TestCase):
         self.assertEqual((tasks[0]['start'], tasks[0]['end']), (day('2026-10-12'), day('2027-10-01')))
         # A patch is drawn one week wide
         self.assertEqual((tasks[1]['start'], tasks[1]['end']), (day('2026-11-02'), day('2026-11-09')))
+        self.assertEqual(gantt.long_term_title(tasks), 'Quarterly releases (legacy)')
+
+    def test_lts_release_has_a_row_for_its_year_of_support(self):
+        tasks = gantt.process_releases(registry(*QUARTERLY_RELEASES, *RELEASES_AROUND_THE_LTS))
+
+        self.assertEqual([task['name'] for task in tasks], ['stable2609', '1', '2', '3', 'stable2701', '1'])
+        self.assertEqual([task['lts'] for task in tasks], [False, False, False, False, True, False])
+        self.assertEqual((tasks[4]['start'], tasks[4]['end']), (day('2027-01-28'), day('2028-01-28')))
+        self.assertEqual(tasks[4]['color'], gantt.COLOR_PLANNED_BAR)
+        self.assertEqual((tasks[5]['start'], tasks[5]['end']), (day('2027-02-11'), day('2027-02-18')))
+
+        self.assertEqual([gantt.long_term_label(task) for task in tasks],
+                         ['stable\n2609', '', '', '', 'stable\n2701 LTS', ''])
+        self.assertEqual(gantt.long_term_title(tasks), 'Long-term support (LTS) and quarterly (legacy) releases')
+        self.assertEqual(gantt.long_term_title(tasks[4:]), 'Long-term support (LTS) releases')
 
 class MonthlyPanelTest(unittest.TestCase):
     def setUp(self):
         self.segments, self.markers = gantt.process_monthly_releases(registry(*QUARTERLY_RELEASES, *MONTHLY_RELEASES))
 
     def test_segments(self):
-        # The skipped stable2701 is left out, and the quarterly releases are not part of this panel
+        # The skipped monthly2701 is left out, and the quarterly releases are not part of this panel
         self.assertEqual([segment['name'] for segment in self.segments], ['2611', '2612', '2702'])
         self.assertEqual([segment['color'] for segment in self.segments],
                          [gantt.COLOR_RELEASED_BAR, gantt.COLOR_RELEASED_BAR, gantt.COLOR_PLANNED_BAR])
@@ -135,12 +169,30 @@ class MonthlyPanelTest(unittest.TestCase):
         ])
 
     def test_patch_markers(self):
-        # The patch of the skipped stable2701 is left out
+        # The patch of the skipped monthly2701 is left out
         self.assertEqual([marker['start'] for marker in self.markers],
                          [day('2026-12-03'), day('2027-01-05'), day('2027-01-19')])
         self.assertEqual([marker['color'] for marker in self.markers],
                          [gantt.COLOR_RELEASED_PATCH, gantt.COLOR_PLANNED_PATCH, gantt.COLOR_SKIPPED_PATCH])
         self.assertEqual([marker['past'] for marker in self.markers], [True, False, False])
+
+    def test_lts_release_has_a_segment_until_the_next_release(self):
+        segments, markers = gantt.process_monthly_releases(registry(*QUARTERLY_RELEASES, *RELEASES_AROUND_THE_LTS))
+
+        # Not until its end of life a year later: that is the row in the long-term panel
+        self.assertEqual([(segment['name'], segment['start'], segment['end']) for segment in segments], [
+            ('2612', day('2026-12-17'), day('2027-01-28')),
+            ('2701', day('2027-01-28'), day('2027-02-25')),
+            ('2702', day('2027-02-25'), day('2027-03-25')),
+        ])
+        # Its patch is in the long-term panel as well, so the markers are the ones of stable2612
+        self.assertEqual([marker['start'] for marker in markers], [day('2027-01-05'), day('2027-01-19')])
+
+    def test_segment_of_the_last_release_when_it_is_an_lts_release(self):
+        segments, _ = gantt.process_monthly_releases(registry(LTS_RELEASE))
+        # The week rule gives the day the release of February 2027 is published
+        self.assertEqual([(segment['name'], segment['start'], segment['end']) for segment in segments],
+                         [('2701', day('2027-01-28'), day('2027-02-25'))])
 
     def test_deprecated_release_shows_inside_the_time_of_the_chart(self):
         tasks = gantt.process_releases(registry(*QUARTERLY_RELEASES))
@@ -183,6 +235,12 @@ class DrawTest(unittest.TestCase):
 
     def test_quarterly_releases_only(self):
         self.draw(*QUARTERLY_RELEASES)
+
+    def test_lts_release(self):
+        self.draw(*QUARTERLY_RELEASES, *RELEASES_AROUND_THE_LTS)
+
+    def test_lts_release_without_quarterly_releases(self):
+        self.draw(*RELEASES_AROUND_THE_LTS)
 
     def test_nothing_to_show(self):
         self.draw()

@@ -1767,9 +1767,10 @@
           "estimated": "2026-11-23"
         },
         "publish": {
-          "estimated": "2026-11-26"
+          "when": "2026-11-26",
+          "tag": "polkadot-stable2611"
         },
-        "state": "planned",
+        "state": "released",
         "endOfLife": {
           "estimated": "2026-12-17"
         }
@@ -1793,6 +1794,7 @@
         "name": "stable2701",
         "semver": "1.28.0",
         "cadence": "monthly",
+        "lts": true,
         "cutoff": {
           "estimated": "2027-01-25"
         },
@@ -1801,11 +1803,11 @@
         },
         "state": "planned",
         "endOfLife": {
-          "estimated": "2027-02-25"
+          "estimated": "2028-01-28"
         }
       },
       {
-        "name": "stable2702",
+        "name": "monthly2702",
         "semver": "1.29.0",
         "cadence": "monthly",
         "cutoff": {
@@ -1820,7 +1822,7 @@
         }
       },
       {
-        "name": "stable2703",
+        "name": "monthly2703",
         "semver": "1.30.0",
         "cadence": "monthly",
         "cutoff": {
@@ -1835,7 +1837,7 @@
         }
       },
       {
-        "name": "stable2704",
+        "name": "monthly2704",
         "semver": "1.31.0",
         "cadence": "monthly",
         "cutoff": {
@@ -1847,6 +1849,21 @@
         "state": "planned",
         "endOfLife": {
           "estimated": "2027-05-27"
+        }
+      },
+      {
+        "name": "monthly2705",
+        "semver": "1.32.0",
+        "cadence": "monthly",
+        "cutoff": {
+          "estimated": "2027-05-24"
+        },
+        "publish": {
+          "estimated": "2027-05-27"
+        },
+        "state": "planned",
+        "endOfLife": {
+          "estimated": "2027-06-24"
         }
       }
     ],
