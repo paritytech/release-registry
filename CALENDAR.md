@@ -2,9 +2,11 @@
 
 Full untruncated version index.
 
-<!-- DO NOT EDIT. Run `python3 update-readme.py` instead. -->
+<!-- DO NOT EDIT. Run `just readme` instead. -->
 
 <!-- TEMPLATE BEGIN -->
+
+### Monthly releases
 
 | Version | SemVer | Cutoff | Publish | End of Life | State |
 |---------|--------|--------|---------|-------------|-------|
@@ -12,9 +14,14 @@ Full untruncated version index.
 | **monthly2704** | 1.31.0 | 2027-04-26 | 2027-04-29 | 2027-05-27 | Planned |
 | **monthly2703** | 1.30.0 | 2027-03-22 | 2027-03-25 | 2027-04-29 | Planned |
 | **monthly2702** | 1.29.0 | 2027-02-22 | 2027-02-25 | 2027-03-25 | Planned |
-| **stable2701** | 1.28.0 | 2027-01-25 | 2027-01-28 | 2028-01-28 | Planned |
+| **stable2701** (LTS) | 1.28.0 | 2027-01-25 | 2027-01-28 | 2028-01-28 | Planned |
 | **stable2612** | 1.27.0 | 2026-12-14 | 2026-12-17 | 2027-01-28 | Planned |
 | **stable2611** | 1.26.0 | 2026-11-23 | 2026-11-26 | 2026-12-17 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2611) |
+
+### Quarterly releases (legacy schedule)
+
+| Version | SemVer | Cutoff | Publish | End of Life | State |
+|---------|--------|--------|---------|-------------|-------|
 | **stable2609** | 1.25.0 | 2026-08-17 | 2026-10-12 | 2027-10-01 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609) |
 | &nbsp;&nbsp;stable2609-1 | 1.25.1 | 2026-11-02 | 2026-11-02 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-1) |
 | &nbsp;&nbsp;stable2609-2 | 1.25.2 | 2026-11-12 | 2026-11-12 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-2) |
