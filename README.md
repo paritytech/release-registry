@@ -12,11 +12,13 @@ This chart shows the released (pink) and planned (grey) releases. The row at the
 
 ## Calendar
 
-Planned and historic release dates:
+Planned and historic release dates. The first table has the monthly releases. An LTS release is one of them and is marked with `(LTS)`. Of the past monthly releases only the newest ones are listed. The second table has the quarterly releases and their patches; it is there as long as one of them is supported. [CALENDAR.md](CALENDAR.md) has both tables in full.
 
-<!-- DO NOT EDIT. Run `python3 update-readme.py` instead. -->
+<!-- DO NOT EDIT. Run `just readme` instead. -->
 
 <!-- TEMPLATE BEGIN -->
+
+### Monthly releases
 
 | Version | SemVer | Cutoff | Publish | End of Life | State |
 |---------|--------|--------|---------|-------------|-------|
@@ -24,9 +26,14 @@ Planned and historic release dates:
 | **monthly2704** | 1.31.0 | 2027-04-26 | 2027-04-29 | 2027-05-27 | Planned |
 | **monthly2703** | 1.30.0 | 2027-03-22 | 2027-03-25 | 2027-04-29 | Planned |
 | **monthly2702** | 1.29.0 | 2027-02-22 | 2027-02-25 | 2027-03-25 | Planned |
-| **stable2701** | 1.28.0 | 2027-01-25 | 2027-01-28 | 2028-01-28 | Planned |
+| **stable2701** (LTS) | 1.28.0 | 2027-01-25 | 2027-01-28 | 2028-01-28 | Planned |
 | **stable2612** | 1.27.0 | 2026-12-14 | 2026-12-17 | 2027-01-28 | Planned |
 | **stable2611** | 1.26.0 | 2026-11-23 | 2026-11-26 | 2026-12-17 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2611) |
+
+### Quarterly releases (legacy schedule)
+
+| Version | SemVer | Cutoff | Publish | End of Life | State |
+|---------|--------|--------|---------|-------------|-------|
 | **stable2609** | 1.25.0 | 2026-08-17 | 2026-10-12 | 2027-10-01 | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609) |
 | &nbsp;&nbsp;stable2609-1 | 1.25.1 | 2026-11-02 | 2026-11-02 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-1) |
 | &nbsp;&nbsp;stable2609-2 | 1.25.2 | 2026-11-12 | 2026-11-12 |  | [Released](https://github.com/paritytech/polkadot-sdk/releases/tag/polkadot-stable2609-2) |
@@ -83,6 +90,8 @@ Subscribe to the calendar by adding this iCal link to your Google or Apple calen
 
 `https://raw.githubusercontent.com/paritytech/release-registry/main/releases-v1.ics`
 
+The calendar has an event for the cutoff and one for the release of every release and patch. LTS and quarterly releases also have one for their end of life. Skipped releases and patches have no events.
+
  Google has an "From URL" and Apple "New Calendar Subscription" option for this:
 
  Google            |  Apple
@@ -91,12 +100,42 @@ Subscribe to the calendar by adding this iCal link to your Google or Apple calen
 
 ## Schedule
 
-### Releases
+### Monthly release cycle
 
-The Polkadot SDK has a `stableYYMM` release every 3 months. Each stable release is supported for one year through a monthly patching schedule. The releases are not *exactly* 3 months apart, but we try to keep it close. The exact dates are in the calendar.  
-Stable releases undergo a 1.5 month QA period before being published. This explains the difference between the `cutoff` and `published` dates.
+Starting with `stable2611`, the Polkadot SDK has a release every month. The release week is the last week of the month whose Monday to Friday all lie in that month:
 
-### Patches
+| Day | Step |
+|-----|------|
+| Monday | The release branch is cut. This is the `Cutoff` date in the calendar. |
+| Tuesday | Westend is upgraded. |
+| Wednesday | The crates are published on crates.io in the evening. |
+| Thursday | The release is published on GitHub. This is the `Publish` date in the calendar. |
+
+A release can be moved to another week: `stable2612` comes one week earlier, to keep it out of the Christmas week. The exact dates are in the calendar.
+
+- **Support**: a monthly release is supported until the next release is published. That day is its end of life.
+- **SemVer**: every release has the minor version of the release before it plus one: `1.26.0` for `stable2611`, `1.27.0` for `stable2612`.
+- **Patches**: there is no patch schedule. A patch is published when a fix needs one.
+- **Names**: from 2027 on a monthly release is named `monthlyYYMM`, for example `monthly2702`, and its patches `monthly2702-1`, `monthly2702-2` and so on. `stable2611` and `stable2612` are monthly releases that were named before this rule.
+
+### Long-term support (LTS)
+
+An LTS release is supported for one year from the day it is published. It is the release of its month: it goes through the same release week as a monthly release, and it keeps the `stable` name, `stableYYMM`. For now there is one LTS release, `stable2701`. Like a monthly release it has no patch schedule: a patch is published when a fix needs one.
+
+### Quarterly releases (legacy)
+
+Until `stable2609` the Polkadot SDK had a `stableYYMM` release every 3 months. Each of them is supported for one year through a monthly patching schedule. They went through a 1.5 month QA period before being published, which explains the difference between their `Cutoff` and `Publish` dates.
+
+No new quarterly release is planned. The last four keep their patching schedule until their end of life:
+
+| Release | End of Life |
+|---------|-------------|
+| `stable2512` | 2027-01-01 |
+| `stable2603` | 2027-03-26 |
+| `stable2606` | 2027-07-02 |
+| `stable2609` | 2027-10-01 |
+
+#### Monthly patching schedule
 
 Patches have the tag format `stableYYMM-PATCH` where `PATCH` ranges from 1 to 99. There is no zero padding present, example: `stable2407-1` or `stable2409-10`.
 

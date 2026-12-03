@@ -17,7 +17,7 @@ calendar: venv
 	venv/bin/python3 scripts/update-calendar.py
 
 readme: venv
-	venv/bin/python3 scripts/update-readme.py && venv/bin/python3 scripts/update-readme.py --max-patches 99 --output CALENDAR.md
+	venv/bin/python3 scripts/update-readme.py && venv/bin/python3 scripts/update-readme.py --max-patches 99 --max-past-monthly 99 --history --output CALENDAR.md
 
 gantt: venv
 	venv/bin/python3 scripts/update-gantt.py releases-v1.json -o .assets/timeline-gantt.png
