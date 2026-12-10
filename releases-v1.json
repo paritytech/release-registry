@@ -1546,13 +1546,12 @@
           },
           {
             "name": "stable2606-6",
-            "cutoff": {
-              "estimated": "2026-12-07"
-            },
+            "cutoff": "2026-12-10",
             "publish": {
-              "estimated": "2026-12-10"
+              "when": "2026-12-10",
+              "tag": "polkadot-stable2606-6"
             },
-            "state": "planned",
+            "state": "released",
             "semver": "1.24.6"
           },
           {
